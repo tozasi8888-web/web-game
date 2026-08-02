@@ -1,0 +1,548 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Charx — Do'stlar o'yini</title>
+<style>
+  :root{
+    --bg-1:#170b2e;
+    --bg-2:#2a1157;
+    --accent:#ffb703;
+    --accent-2:#ff4d6d;
+    --accent-3:#3ddc97;
+    --ink:#f5f0ff;
+    --ink-dim:#c9bce8;
+    --card:#231146;
+    --line:#4a2d82;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    min-height:100vh;
+    background:
+      radial-gradient(circle at 15% 10%, rgba(255,183,3,0.15), transparent 40%),
+      radial-gradient(circle at 85% 90%, rgba(61,220,151,0.12), transparent 45%),
+      linear-gradient(160deg, var(--bg-1), var(--bg-2));
+    color:var(--ink);
+    font-family:'Segoe UI', system-ui, -apple-system, sans-serif;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    padding:24px;
+  }
+  .app{
+    width:100%;
+    max-width:520px;
+  }
+  .eyebrow{
+    font-size:13px;
+    letter-spacing:.3em;
+    text-transform:uppercase;
+    color:var(--accent-3);
+    text-align:center;
+    margin-bottom:6px;
+    font-weight:700;
+  }
+  h1{
+    font-family:'Georgia', 'Times New Roman', serif;
+    font-weight:900;
+    font-style:italic;
+    text-align:center;
+    font-size:38px;
+    margin:0 0 4px;
+    letter-spacing:-0.5px;
+    background:linear-gradient(90deg,var(--accent),var(--accent-2));
+    -webkit-background-clip:text;
+    background-clip:text;
+    color:transparent;
+  }
+  .sub{
+    text-align:center;
+    color:var(--ink-dim);
+    font-size:14px;
+    margin-bottom:28px;
+  }
+  .card{
+    background:var(--card);
+    border:1px solid var(--line);
+    border-radius:20px;
+    padding:24px;
+    box-shadow:0 20px 50px rgba(0,0,0,0.35);
+  }
+ 
+  /* ---- SETUP SCREEN ---- */
+  .name-row{display:flex; gap:8px; margin-bottom:10px;}
+  input[type=text]{
+    flex:1;
+    background:#180a37;
+    border:1px solid var(--line);
+    border-radius:12px;
+    padding:12px 14px;
+    color:var(--ink);
+    font-size:15px;
+    outline:none;
+  }
+  input[type=text]:focus{border-color:var(--accent);}
+  input[type=text]::placeholder{color:#6f5aa8;}
+ 
+  button{
+    font-family:inherit;
+    cursor:pointer;
+    border:none;
+  }
+  .btn-add{
+    background:var(--accent-3);
+    color:#0a2e20;
+    font-weight:800;
+    border-radius:12px;
+    padding:0 18px;
+    font-size:20px;
+  }
+  .btn-add:disabled{opacity:.35; cursor:not-allowed;}
+ 
+  .players{
+    list-style:none;
+    margin:14px 0 0;
+    padding:0;
+    display:flex;
+    flex-direction:column;
+    gap:8px;
+  }
+  .players li{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    background:#180a37;
+    border:1px solid var(--line);
+    border-radius:12px;
+    padding:10px 14px;
+    font-size:15px;
+    animation:pop .25s ease;
+  }
+  @keyframes pop{from{transform:scale(.9);opacity:0;}to{transform:scale(1);opacity:1;}}
+  .players li .tag{
+    width:26px;height:26px;border-radius:50%;
+    display:inline-flex;align-items:center;justify-content:center;
+    font-size:12px;font-weight:800;margin-right:10px;
+    background:var(--accent); color:#3a2600;
+  }
+  .players li .row-left{display:flex;align-items:center;}
+  .players li .remove{
+    background:none;color:#e8698a;font-size:18px;font-weight:800;
+    padding:2px 8px; border-radius:8px;
+  }
+  .players li .remove:hover{background:rgba(255,77,109,.15);}
+ 
+  .hint{
+    color:var(--ink-dim);
+    font-size:12.5px;
+    margin-top:14px;
+    text-align:center;
+  }
+ 
+  .btn-start{
+    width:100%;
+    margin-top:18px;
+    padding:15px;
+    border-radius:14px;
+    background:linear-gradient(90deg,var(--accent-2),var(--accent));
+    color:#2a0a10;
+    font-weight:900;
+    font-size:16px;
+    letter-spacing:.02em;
+    transition:transform .15s ease;
+  }
+  .btn-start:disabled{opacity:.3; cursor:not-allowed;}
+  .btn-start:not(:disabled):hover{transform:translateY(-2px);}
+ 
+  /* ---- GAME SCREEN ---- */
+  .wheel-wrap{
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    gap:22px;
+  }
+  .wheel-frame{
+    position:relative;
+    width:280px;
+    height:280px;
+  }
+  .pointer{
+    position:absolute;
+    top:-14px;
+    left:50%;
+    transform:translateX(-50%);
+    width:0;height:0;
+    border-left:14px solid transparent;
+    border-right:14px solid transparent;
+    border-top:22px solid var(--accent);
+    z-index:5;
+    filter:drop-shadow(0 3px 4px rgba(0,0,0,.4));
+  }
+  #wheel{
+    width:100%;
+    height:100%;
+    border-radius:50%;
+    border:6px solid #180a37;
+    box-shadow:0 0 0 3px var(--accent), 0 20px 40px rgba(0,0,0,.5);
+    transition:transform 4.2s cubic-bezier(.15,.85,.25,1);
+    position:relative;
+  }
+  .hub{
+    position:absolute;
+    top:50%;left:50%;
+    width:46px;height:46px;
+    background:var(--accent);
+    border-radius:50%;
+    transform:translate(-50%,-50%);
+    display:flex;align-items:center;justify-content:center;
+    font-size:20px;
+    box-shadow:0 4px 10px rgba(0,0,0,.4);
+    z-index:4;
+  }
+  .spin-btn{
+    padding:14px 40px;
+    border-radius:14px;
+    background:linear-gradient(90deg,var(--accent-3),#2bb385);
+    color:#083626;
+    font-weight:900;
+    font-size:16px;
+  }
+  .spin-btn:disabled{opacity:.4;cursor:not-allowed;}
+ 
+  .result{
+    display:none;
+    text-align:center;
+    margin-top:6px;
+  }
+  .result.show{display:block; animation:pop .35s ease;}
+  .result .winner{
+    font-size:26px;
+    font-weight:900;
+    color:var(--accent);
+    margin-bottom:6px;
+  }
+  .result .challenge-box{
+    background:#180a37;
+    border:1px solid var(--line);
+    border-radius:14px;
+    padding:16px;
+    font-size:16px;
+    line-height:1.4;
+    color:var(--ink);
+  }
+ 
+  .round-info{
+    text-align:center;
+    color:var(--ink-dim);
+    font-size:13px;
+  }
+  .shake-hint{
+    text-align:center;
+    color:var(--ink-dim);
+    font-size:13px;
+    margin-top:-4px;
+  }
+  .shake-hint.active{
+    color:var(--accent-3);
+    font-weight:700;
+  }
+  .footer-actions{
+    display:flex;
+    gap:10px;
+    margin-top:6px;
+  }
+  .btn-secondary{
+    flex:1;
+    padding:12px;
+    border-radius:12px;
+    background:#180a37;
+    border:1px solid var(--line);
+    color:var(--ink);
+    font-weight:700;
+    font-size:14px;
+  }
+  .btn-secondary:hover{border-color:var(--accent);}
+ 
+  .screen{display:none;}
+  .screen.active{display:block;}
+ 
+  @media (max-width:420px){
+    .wheel-frame{width:230px;height:230px;}
+    h1{font-size:30px;}
+  }
+</style>
+</head>
+<body>
+ 
+<div class="app">
+  <div class="eyebrow">Do'stlar davrasi</div>
+  <h1>Charx O'yini</h1>
+  <div class="sub">Ismingizni yozing, charxni aylantiring, taqdir sizga vazifa beradi</div>
+ 
+  <!-- SETUP SCREEN -->
+  <div class="screen active" id="setupScreen">
+    <div class="card">
+      <div class="name-row">
+        <input type="text" id="nameInput" placeholder="Do'stingiz ismi..." maxlength="16">
+        <button class="btn-add" id="addBtn">+</button>
+      </div>
+      <ul class="players" id="playerList"></ul>
+      <div class="hint" id="hintText">Kamida 2 kishi kerak (5 tagacha qo'shishingiz mumkin)</div>
+      <button class="btn-start" id="startBtn" disabled>O'yinni boshlash 🎉</button>
+    </div>
+  </div>
+ 
+  <!-- GAME SCREEN -->
+  <div class="screen" id="gameScreen">
+    <div class="card wheel-wrap">
+      <div class="round-info" id="roundInfo"></div>
+      <div class="wheel-frame">
+        <div class="pointer"></div>
+        <svg id="wheel" viewBox="0 0 300 300"></svg>
+        <div class="hub">🎲</div>
+      </div>
+      <button class="spin-btn" id="spinBtn">Aylantirish!</button>
+      <div class="shake-hint" id="shakeHint">📳 Yoki telefonni silkiting!</div>
+      <button class="btn-secondary" id="motionPermBtn" style="display:none;">Silkitishni yoqish</button>
+ 
+      <div class="result" id="resultBox">
+        <div class="winner" id="winnerName"></div>
+        <div class="challenge-box" id="challengeText"></div>
+      </div>
+ 
+      <div class="footer-actions">
+        <button class="btn-secondary" id="restartBtn">Qaytadan boshlash</button>
+      </div>
+    </div>
+  </div>
+</div>
+ 
+<script>
+const players = [];
+const colors = ['#ff4d6d','#ffb703','#3ddc97','#8a5cff','#ff8a3d'];
+ 
+const nameInput = document.getElementById('nameInput');
+const addBtn = document.getElementById('addBtn');
+const playerList = document.getElementById('playerList');
+const startBtn = document.getElementById('startBtn');
+const hintText = document.getElementById('hintText');
+ 
+function renderPlayers(){
+  playerList.innerHTML = '';
+  players.forEach((p, i) => {
+    const li = document.createElement('li');
+    li.innerHTML = `<span class="row-left"><span class="tag" style="background:${colors[i % colors.length]}; color:#1a0a2e;">${i+1}</span>${p}</span>`;
+    const rm = document.createElement('button');
+    rm.className = 'remove';
+    rm.textContent = '✕';
+    rm.onclick = () => { players.splice(i,1); renderPlayers(); };
+    li.appendChild(rm);
+    playerList.appendChild(li);
+  });
+  addBtn.disabled = players.length >= 5;
+  startBtn.disabled = players.length < 2;
+  hintText.textContent = players.length >= 5
+    ? "Maksimal 5 kishiga yetdingiz!"
+    : `Kamida 2 kishi kerak (${players.length}/5 qo'shildi)`;
+}
+ 
+function addPlayer(){
+  const val = nameInput.value.trim();
+  if(!val || players.length >= 5) return;
+  players.push(val);
+  nameInput.value = '';
+  renderPlayers();
+  nameInput.focus();
+}
+ 
+addBtn.onclick = addPlayer;
+nameInput.addEventListener('keydown', e => { if(e.key === 'Enter') addPlayer(); });
+ 
+const challenges = [
+  "30 marta o'tirib-turing (squat), to'xtamasdan!",
+  "20 ta push-up (yerdan turtinish) qiling",
+  "1 daqiqa plank holatida (tirsakda tortib) turing",
+  "30 marta jumping jack (sakrab qo'l-oyoq yozish) qiling",
+  "1 daqiqa davomida joyingizda yugurish (high knees) qiling",
+  "15 ta burpees (o'tirib-yotib-sakrash) qiling",
+  "20 marta lunges (navbat bilan oyoq oldinga tashlab cho'kish) qiling",
+  "40 soniya davomida wall sit (devorga suyanib 'stul' pozasi) turing",
+  "25 ta oyoq ko'targan holda press (crunches) qiling",
+  "1 daqiqa davomida arqonsiz sakrash (jump rope) harakatini qiling",
+  "15 ta triceps dips (stul yoki divandan foydalanib) qiling",
+  "30 soniya davomida mountain climbers (tog'ga tirmashish harakati) qiling",
+  "20 marta squat jump (sakrab o'tirib-turish) qiling",
+  "1 daqiqa yon plankda (chap va o'ng, 30 soniyadan) turing",
+  "10 ta pull-up yoki uyda turnik bo'lmasa 20 ta qo'shimcha push-up qiling",
+  "45 soniya davomida butterfly kicks (chalqancha yotib oyoq chirpirak) qiling",
+  "20 marta calf raises (oyoq uchida ko'tarilish) qiling",
+  "30 soniya davomida bicycle crunches (velosiped press) qiling",
+  "1 daqiqa davomida shadow boxing (havoda boks) qiling",
+  "15 ta pike push-up (dumaloq holatda push-up) qiling"
+];
+ 
+// --- game state ---
+let order = [];
+let currentIndex = 0;
+let spinning = false;
+ 
+const gameScreen = document.getElementById('gameScreen');
+const setupScreen = document.getElementById('setupScreen');
+const wheelSvg = document.getElementById('wheel');
+const roundInfo = document.getElementById('roundInfo');
+const spinBtn = document.getElementById('spinBtn');
+const resultBox = document.getElementById('resultBox');
+const winnerName = document.getElementById('winnerName');
+const challengeText = document.getElementById('challengeText');
+const restartBtn = document.getElementById('restartBtn');
+const shakeHint = document.getElementById('shakeHint');
+const motionPermBtn = document.getElementById('motionPermBtn');
+ 
+startBtn.onclick = () => {
+  order = [...players];
+  currentIndex = 0;
+  setupScreen.classList.remove('active');
+  gameScreen.classList.add('active');
+  buildWheel();
+  updateRoundInfo();
+};
+ 
+restartBtn.onclick = () => {
+  players.length = 0;
+  renderPlayers();
+  gameScreen.classList.remove('active');
+  setupScreen.classList.add('active');
+  resultBox.classList.remove('show');
+  wheelSvg.style.transform = 'rotate(0deg)';
+  spinBtn.disabled = false;
+  spinBtn.textContent = 'Aylantirish!';
+};
+ 
+function updateRoundInfo(){
+  roundInfo.textContent = `${order.length} kishi charxda`;
+}
+ 
+function buildWheel(){
+  const n = order.length;
+  const cx = 150, cy = 150, r = 148;
+  const slice = 360 / n;
+  let svg = '';
+  for(let i=0;i<n;i++){
+    const startAngle = i * slice;
+    const endAngle = startAngle + slice;
+    const x1 = cx + r * Math.cos((startAngle-90) * Math.PI/180);
+    const y1 = cy + r * Math.sin((startAngle-90) * Math.PI/180);
+    const x2 = cx + r * Math.cos((endAngle-90) * Math.PI/180);
+    const y2 = cy + r * Math.sin((endAngle-90) * Math.PI/180);
+    const largeArc = slice > 180 ? 1 : 0;
+    const color = colors[i % colors.length];
+    svg += `<path d="M${cx},${cy} L${x1},${y1} A${r},${r} 0 ${largeArc} 1 ${x2},${y2} Z" fill="${color}" stroke="#180a37" stroke-width="2"/>`;
+ 
+    // label
+    const midAngle = startAngle + slice/2;
+    const lx = cx + (r*0.62) * Math.cos((midAngle-90) * Math.PI/180);
+    const ly = cy + (r*0.62) * Math.sin((midAngle-90) * Math.PI/180);
+    svg += `<text x="${lx}" y="${ly}" fill="#1a0a2e" font-size="15" font-weight="800" text-anchor="middle" dominant-baseline="middle" transform="rotate(${midAngle}, ${lx}, ${ly})">${escapeXml(order[i])}</text>`;
+  }
+  wheelSvg.innerHTML = svg;
+  wheelSvg.style.transform = 'rotate(0deg)';
+}
+ 
+function escapeXml(s){
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+ 
+let totalRotation = 0;
+ 
+spinBtn.onclick = () => {
+  if(spinning || order.length === 0) return;
+  spinning = true;
+  resultBox.classList.remove('show');
+  spinBtn.disabled = true;
+ 
+  const n = order.length;
+  const slice = 360 / n;
+  const winnerIdx = Math.floor(Math.random() * n);
+  // We want the winnerIdx slice to end up under the pointer (top, 0deg)
+  // slice i occupies [i*slice, (i+1)*slice) starting from top going clockwise
+  const targetAngleInSlice = winnerIdx * slice + slice/2;
+  const fullSpins = 5 + Math.floor(Math.random()*3); // 5-7 full turns
+  const finalRotation = fullSpins*360 + (360 - targetAngleInSlice);
+ 
+  totalRotation += finalRotation;
+  wheelSvg.style.transform = `rotate(${totalRotation}deg)`;
+ 
+  setTimeout(() => {
+    const winner = order[winnerIdx];
+    const challenge = challenges[Math.floor(Math.random()*challenges.length)];
+    winnerName.textContent = `🎯 ${winner}!`;
+    challengeText.textContent = challenge;
+    resultBox.classList.add('show');
+    spinBtn.disabled = false;
+    spinning = false;
+  }, 4300);
+};
+ 
+/* ---- SHAKE TO SPIN ---- */
+let lastShakeTime = 0;
+let lastX = null, lastY = null, lastZ = null;
+const SHAKE_THRESHOLD = 8;
+ 
+function handleMotion(event){
+  const acc = event.accelerationIncludingGravity || event.acceleration;
+  if(!acc) return;
+  const { x, y, z } = acc;
+  if(x === null || y === null || z === null) return;
+ 
+  if(lastX !== null){
+    const delta = Math.abs(x - lastX) + Math.abs(y - lastY) + Math.abs(z - lastZ);
+    const now = Date.now();
+    if(delta > SHAKE_THRESHOLD && now - lastShakeTime > 400){
+      lastShakeTime = now;
+      if(gameScreen.classList.contains('active') && !spinning){
+        spinBtn.click();
+      }
+    }
+  }
+  lastX = x; lastY = y; lastZ = z;
+}
+ 
+function enableMotionListening(){
+  window.addEventListener('devicemotion', handleMotion);
+  shakeHint.textContent = "📳 Telefonni silkiting!";
+  shakeHint.classList.add('active');
+}
+ 
+function setupShakeDetection(){
+  if(typeof DeviceMotionEvent === 'undefined'){
+    shakeHint.style.display = 'none';
+    return;
+  }
+  // iOS 13+ needs explicit permission, triggered by a user gesture
+  if(typeof DeviceMotionEvent.requestPermission === 'function'){
+    shakeHint.textContent = "📳 Silkitish uchun ruxsat bering";
+    motionPermBtn.style.display = 'block';
+    motionPermBtn.onclick = () => {
+      DeviceMotionEvent.requestPermission().then(state => {
+        if(state === 'granted'){
+          enableMotionListening();
+          motionPermBtn.style.display = 'none';
+        } else {
+          shakeHint.textContent = "Silkitish ruxsat berilmadi, tugmani bosing";
+        }
+      }).catch(() => {
+        shakeHint.textContent = "Silkitish qo'llab-quvvatlanmaydi, tugmani bosing";
+      });
+    };
+  } else {
+    // Android / most browsers: no permission prompt needed
+    enableMotionListening();
+  }
+}
+ 
+setupShakeDetection();
+</script>
+</body>
+</html>
